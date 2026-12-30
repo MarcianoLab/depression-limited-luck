@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Choices Game</title>
+    
+    <link rel="stylesheet" href="main.css">
+</head>
+
+<body>
+    <div id="game-root">
+		<div class="title">
+			<span id="title">Choose a box</span>&nbsp;
+		</div>
+
+		<div class="container">
+			<div class="box" id="box1"></div>
+			<div class="box" id="box2"></div>
+		</div>
+		
+		<div class="bottom-part">
+			<div id="message-result">&nbsp;</div>
+			<button id="nextBtn">Continue</button>
+		</div>
+
+	</div>
+	<div id="choiceButtons" class="choice-buttons hidden"></div>
+
+    <script src="randomTrialScheduler.js"></script>
+    <script src="main.js"></script>
+</body>
+
+</html>

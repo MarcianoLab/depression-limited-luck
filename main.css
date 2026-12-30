@@ -1,0 +1,130 @@
+/* for Qualtrics */
+.Skin .game-question {
+    font-family: Poppins ,Arial, sans-serif;
+	direction: rtl;
+	display: flex !important;
+	font-size: 20px;
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: row;
+	min-width: 900px !important;
+}
+
+
+/* for Chrome */
+body {
+  font-family: Poppins ,Arial, sans-serif;
+  direction: rtl;
+  display: flex;
+  margin-top: 40px;
+  font-size: 20px;
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: row;
+  
+  width: 98% !important;
+}
+
+#game-root{
+	align-items: center;
+	text-align: center;
+	width: 75%;
+    display: flex;
+    flex-direction: column;
+}
+
+.title {
+  margin-bottom: 30px;
+  font-size: 24px;
+  font-weight: bold;
+  color: #525252;
+  text-align:center;
+}
+
+.container {
+  display: flex;
+  gap: 40px;
+  margin-bottom: 30px;
+}
+
+
+.box {
+  width: 7.93cm;
+  height: 7.93cm;
+  border: 0.26cm solid black;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+}
+
+.box.selected {
+  border-color: #0065ba;
+}
+
+.circle {
+    width: 4.62cm;
+    height: 4.62cm;
+    border-radius: 50%;
+}
+
+.red {
+  background-color: #fe0000;
+}
+
+.green {
+  background-color: #00af50;
+}
+
+.bottom-part{
+	text-align:center;
+}
+
+#nextBtn{
+    display: none;
+}
+
+#message-result{
+  margin-bottom: 30px;
+  text-align:center;
+}
+
+/* Take/Pass Side*/
+button {
+  padding: 10px 20px;
+  font-size: 20px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+
+.choice-buttons {
+    width: 25%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 120px 40px 20px 20px;
+	gap: 30px;
+  }
+  
+  .choice-buttons button {
+    width: 200px;
+    height: 80px;
+    padding: 10px;
+    font-size: 20px;
+    cursor: pointer;
+    border: 0.2cm solid #3e3e3e;
+    color: black;
+  }
+  
+  .choice-buttons button.selected {
+    border-color: #0065ba;
+  }
+
+  .hidden {
+    display: none;
+  }

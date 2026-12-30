@@ -1,0 +1,103 @@
+const PHASE = {
+  REGULAR: 'REGULAR',
+  CHOICE: 'CHOICE'
+};
+
+
+class RandomTrialScheduler {
+
+  constructor({ maxRegTrials, maxChoiceTrials }) {
+
+    this.maxRegTrials = maxRegTrials;
+    this.maxChoiceTrials = maxChoiceTrials;
+
+    this.totalRegTrials = 1;        // because trial=1 and trials started from regular
+    this.totalChoiceTrials = 0;
+
+    this.trial = 1;
+	
+	// Add for another type of randomize
+	this.trialSequence = this.generateSequence();
+	
+    this.currentPhase = PHASE.REGULAR; // חייב להתחיל רגיל
+  }
+
+	generateSequence() {
+
+	  const sequence = [];
+
+	  // הוספת כל הסבבים
+	  for (let i = 0; i < this.maxRegTrials; i++) {
+		sequence.push(PHASE.REGULAR);
+	  }
+
+	  for (let i = 0; i < this.maxChoiceTrials; i++) {
+		sequence.push(PHASE.CHOICE);
+	  }
+
+	  // shuffle
+	  for (let i = sequence.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1));
+		[sequence[i], sequence[j]] = [sequence[j], sequence[i]];
+	  }
+
+	  // לוודא שהסבב הראשון רגיל
+	  const firstRegular = sequence.indexOf(PHASE.REGULAR);
+	  [sequence[0], sequence[firstRegular]] = [sequence[firstRegular], sequence[0]];
+
+	  return sequence;
+	}
+
+  getPhase() {
+
+    // אם נגמרו הרגילים – חייבים CHOICE
+    /*if (this.totalRegTrials >= this.maxRegTrials) {
+      return PHASE.CHOICE;
+    }
+
+    // אם נגמרו ה-CHOICE – חייבים REGULAR
+    if (this.totalChoiceTrials >= this.maxChoiceTrials) {
+      return PHASE.REGULAR;
+    }
+
+    // Trial ראשון חייב להיות רגיל
+    if (this.trial === 1) {
+      return PHASE.REGULAR;
+    }
+
+    // אחרת – רנדומלי
+    return Math.random() < 0.5 ? PHASE.REGULAR : PHASE.CHOICE;*/
+	return this.trialSequence[this.trial];
+  }
+
+  nextTrial() {
+
+    this.currentPhase = this.getPhase();
+
+    if (this.currentPhase === PHASE.REGULAR) {
+      this.totalRegTrials++;
+    }
+
+    if (this.currentPhase === PHASE.CHOICE) {
+      this.totalChoiceTrials++;
+    }
+
+    this.trial++;
+  }
+
+  isFinished() {
+    return (
+      this.totalRegTrials >= this.maxRegTrials &&
+      this.totalChoiceTrials >= this.maxChoiceTrials
+    );
+  }
+
+  getState() {
+    return {
+      trial: this.trial,
+      phase: this.currentPhase,
+      totalRegTrials: this.totalRegTrials,
+      totalChoiceTrials: this.totalChoiceTrials
+    };
+  }
+}

@@ -1,0 +1,343 @@
+//parameters to Change   
+const scheduler = new RandomTrialScheduler({
+    maxRegTrials: 45,
+    maxChoiceTrials: 35
+});
+const timeoutOfChoose = 45000;  // 45 seconds
+// timeouts handlers
+let boxChoiceTimeout = null;
+let takePassTimeout = null;
+const timeShowingAlt = 1000;    // 1 second
+const timeShowingChoose = 1000;    // 1 second
+const colorGain = "green";
+const colorLose = "red";
+
+const passPointsCost = 1;
+const gainLossPoints = 5;
+const startPoints = 80;
+
+const PointsRate = 200;
+const MoneyRate = 1;
+
+const GBPRate = 0.745;		//rate of Paund.
+
+// Prolific ID from Qualtrics ?
+var subjectID = window.ProlificID; 
+
+
+//TO DO: Set Parameters as Embedded Data in Qualtrics
+/*
+maxRegTrials
+maxChoiceTrials
+startPoints
+passPointsCost
+gainLossPoints
+colorGain
+colorLose
+
+
+
+I did not do:
+Correlation
+Gain Shape
+Loss Shape
+Start Sum
+Block
+Cost
+*/
+
+
+// html items
+const box1 = document.getElementById('box1');   //right
+const box2 = document.getElementById('box2');   //letf
+const nextBtn = document.getElementById('nextBtn');
+const result = document.getElementById('message-result');
+const choiceButtonsDiv = document.getElementById('choiceButtons');
+const title = document.getElementById('title');
+
+//items for logic
+var allTrialsData = [];
+var counterPoints = 0;
+var selectedBox = null;
+var selectedVal = null;
+var altVal = null;
+var A_LChoice = null;       
+var A_LChoise_RT = null;    // (ms)
+var A_LChoise_Timeout = false;
+var T_IsTake = null;
+var T_PChoice = null; 
+var T_PChoice_RT = null;    //(ms)
+var T_PChoice_Timeout = false;
+
+// regular trials functions
+function randomColor() {
+    return Math.random() < 0.5 ? colorLose : colorGain;
+}
+
+
+function waitToSubjectChoise() {
+    title.style.display = "";
+    A_LChoise_RT = performance.now();
+
+    boxChoiceTimeout = setTimeout(() => {
+        if (!selectedBox) {
+            var autoSelectBox = Math.random() < 0.5 ? box1 : box2;
+            handleBoxClick(autoSelectBox);
+            A_LChoise_Timeout = true;
+        }
+    }, timeoutOfChoose);
+}
+
+
+function showCircle(box, color) {
+    const circle = document.createElement('div');
+    circle.id = "circle_" + box.id;
+    circle.classList.add('circle', color);
+    box.appendChild(circle);
+}
+
+
+function clearBoxes() {
+	
+	if (boxChoiceTimeout)
+		clearTimeout(boxChoiceTimeout);
+	if(takePassTimeout)
+		clearTimeout(takePassTimeout);;
+	
+    [box1, box2].forEach(box => {
+        box.innerHTML = '';
+        box.classList.remove('selected');
+    });
+    nextBtn.style.display = "none";
+    result.innerHTML = "&nbsp;";
+    choiceButtonsDiv.classList.add('hidden');
+
+    selectedBox = null;
+    selectedVal = null;
+    altVal = null;
+    A_LChoice = null;
+    A_LChoise_RT = null;
+    A_LChoise_Timeout = false;
+    T_IsTake = null;
+    T_PChoice = null;
+    T_PChoice_RT = null;
+    T_PChoice_Timeout = false;
+}
+
+
+function handleBoxClick(box) {
+	
+	
+	if (boxChoiceTimeout)
+		clearTimeout(boxChoiceTimeout);
+
+    if (selectedBox) return; // כבר נבחרה קופסה
+	selectedBox = box;
+    
+	A_LChoise_RT = Math.round(performance.now() - A_LChoise_RT);
+    let state = scheduler.getState();
+    
+    box.classList.add('selected');
+    A_LChoice = (selectedBox.id == "box2");     //Choose left
+
+    // קודם מציגים עיגול בקופסה השנייה
+    const otherBox = box === box1 ? box2 : box1;
+	title.style.display = "none";
+    setTimeout(() => {
+        altVal = randomColor()
+        showCircle(otherBox, altVal);
+        
+        if (state.phase === PHASE.CHOICE)
+            showTakePassButtons(box);
+        else
+            showChoise();
+    }, timeShowingAlt);
+
+}
+
+function showChoise(decision) {
+    // ואז עיגול בקופסה שנבחרה (בלתי תלוי)
+    setTimeout(() => {
+        selectedVal = randomColor();
+        showCircle(selectedBox, selectedVal);
+        showResult(selectedVal, decision);
+
+        nextBtn.style.display = "inline-block";
+    }, timeShowingChoose);
+}
+
+
+function showResult(val, decision) {    // + calculate Points
+
+    if (!decision || decision == 'TAKE') {
+        result.innerText = `You ${val == colorLose ? 'lose' : 'win'} ${gainLossPoints} points`;
+        counterPoints += (val == colorLose ? -gainLossPoints : gainLossPoints);
+    }
+    else {
+        result.innerText = `You gave up the content of your box and paid a 1-point fee`;
+        counterPoints -= passPointsCost;
+    }
+}
+
+
+// -- Take / Pass Trials ------------------------------------------------------------------------------------
+
+function showTakePassButtons() {
+    choiceButtonsDiv.innerHTML = '';
+    choiceButtonsDiv.classList.remove('hidden');
+
+    const takeBtn = document.createElement('button');
+    takeBtn.textContent = 'TAKE';
+
+    const passBtn = document.createElement('button');
+    passBtn.textContent = 'PASS';
+
+    // ערבוב אקראי של כפתורי הבחירה - Take/Pass
+    let buttons;
+    if (Math.random() < 0.5) {
+        T_IsTake = true;
+        buttons = [takeBtn, passBtn];
+    }
+    else {
+        T_IsTake = false;
+        buttons = [passBtn, takeBtn];
+    }
+
+    buttons.forEach(btn => choiceButtonsDiv.appendChild(btn));
+
+    T_PChoice_RT = performance.now();
+
+    takeBtn.addEventListener('click', () => handleDecision('TAKE', takeBtn));
+    passBtn.addEventListener('click', () => handleDecision('PASS', passBtn));
+
+    takePassTimeout = setTimeout(() => {
+        if (!takeBtn.classList.contains('selected') && !passBtn.classList.contains('selected')) {
+            if (Math.random() < 0.5)
+                handleDecision('TAKE', takeBtn);
+            else
+                handleDecision('PASS', passBtn);
+            T_PChoice_Timeout = true;
+        }
+    }, timeoutOfChoose);
+}
+
+function handleDecision(decision, btnElement) {
+	
+	if(takePassTimeout)
+		clearTimeout(takePassTimeout);
+
+    T_PChoice_RT = Math.round(performance.now() - T_PChoice_RT);
+    T_PChoice = decision;
+
+    btnElement.classList.add('selected');
+    showChoise(decision);
+    disableTakePassButtons();
+}
+
+function disableTakePassButtons() {
+    const buttons = choiceButtonsDiv.querySelectorAll('button');
+    buttons.forEach(btn => btn.disabled = true);
+}
+
+
+
+
+// -- Save functions ----------------------------------------------------------------------------------------
+function saveTrialData() {
+
+	// Allow run the code not from qualtrics
+	if (typeof Qualtrics == 'undefined')
+		return;
+	
+    const timeStamp = new Date().toISOString();
+	let currBonus = ((startPoints + counterPoints) / PointsRate) * MoneyRate;
+	currBonus = Number(currBonus.toFixed(2))
+	
+
+    let trialData = {
+    	TimeStamp: timeStamp,
+        SubjectID: subjectID,
+        Round: scheduler.trial,
+        Type: scheduler.currentPhase,
+        Outcome: selectedVal,
+        Alternative: altVal,
+        A_LChoice: A_LChoice,
+        A_LChoise_RT: A_LChoise_RT,   // (ms)
+        A_LChoise_Timeout: A_LChoise_Timeout,
+        T_IsTake: T_IsTake,
+        T_PChoice: T_PChoice,
+        T_PChoice_RT: T_PChoice_RT,   //(ms)
+        T_PChoice_Timeout: T_PChoice_Timeout,
+        Block_Score: counterPoints
+    };
+
+    allTrialsData.push(trialData);
+	
+
+    Qualtrics.SurveyEngine.setEmbeddedData(
+        'allTrialsData',
+        JSON.stringify(allTrialsData)
+    );
+	
+	if (scheduler.isFinished())
+	{
+		Qualtrics.SurveyEngine.setEmbeddedData( 'finalPoints', (startPoints + counterPoints));
+		Qualtrics.SurveyEngine.setEmbeddedData( 'finalBonus', currBonus);
+		var GBPBonus = currBonus > 0 ? (currBonus * GBPRate) : 0;
+		Qualtrics.SurveyEngine.setEmbeddedData( 'finalBonusGBP', GBPBonus.toFixed(2));
+	}
+
+    /*
+    After finish, 
+    1. Get the data from Qualtrics:  Data & Analysis → Export & Import → Export Data → CSV / Excel (it will bring excel with one column called "all_trials")
+    2. Open Empty Excel, and DO:   Data → Get Data → From Text/CSV
+    3. Upload the Qualtrics Excel file
+    4. Choose all_trials coulmns
+    5. Do: Transform → Parse → JSON
+    6. Expand → כל המשתנים
+    */
+}
+
+// -- Load Code --------------------------------------------------------------------------------------------
+
+// const nowDate = new Date();
+// Qualtrics.SurveyEngine.setEmbeddedData('gameStartDate', nowDate.toLocaleDateString('en-GB'));
+// Qualtrics.SurveyEngine.setEmbeddedData('gameStartTime', nowDate.toLocaleTimeString('en-GB'));
+
+if (!subjectID)
+	subjectID = crypto.randomUUID();
+
+box1.addEventListener('click', () => handleBoxClick(box1));
+box2.addEventListener('click', () => handleBoxClick(box2));
+
+nextBtn.addEventListener('click', () => {
+    
+    saveTrialData();
+	
+	if (scheduler.isFinished()) {
+        //alert('The Game is Over');
+		nextBtn.style.display = "none";
+		
+		//Move to Next Question in Qualtrics 
+		const qualtricsNextBtn = document.querySelector('input.NextButton, button.NextButton');
+		if(qualtricsNextBtn) 
+			qualtricsNextBtn.click();
+                
+        return;
+    }
+
+    scheduler.nextTrial();
+    clearBoxes();
+    waitToSubjectChoise();
+});
+
+
+document.addEventListener('keydown', function(event) {
+   if (event.key == 'Enter') { 
+     if (nextBtn && nextBtn.offsetParent !== null) {
+       nextBtn.click();
+     }
+   }
+});
+
+waitToSubjectChoise();
